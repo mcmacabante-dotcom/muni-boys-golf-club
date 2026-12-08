@@ -432,8 +432,45 @@ async function loadReservations() {
   });
 }
 
- 
-  async function loadGeneralPlayerNotice() {
+ function openGeneralNoticeEditor() {
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog');
+    dialog.style.cssText = 'width:90%;max-width:600px;border:1px solid #ccc;border-radius:12px;padding:20px;box-sizing:border-box;';
+
+    dialog.innerHTML = `
+      <h2 style="color:#174d32;">General Notification</h2>
+      <textarea rows="8" style="width:100%;box-sizing:border-box;font-size:16px;padding:12px;border:1px solid #ccc;border-radius:8px;"></textarea>
+      <div style="display:flex;gap:10px;margin-top:15px;">
+        <button type="button" style="background:#174d32;color:white;padding:12px;border:0;border-radius:8px;flex:1;">Save Notification</button>
+        <button type="button" style="padding:12px;">Cancel</button>
+      </div>
+    `;
+
+    const textarea = dialog.querySelector('textarea');
+    textarea.value = document.getElementById('generalPlayerNotice')?.textContent || '';
+
+    const buttons = dialog.querySelectorAll('button');
+
+    function finish(value) {
+      dialog.close();
+      dialog.remove();
+      resolve(value);
+    }
+
+    buttons[0].onclick = () => finish(textarea.value);
+    buttons[1].onclick = () => finish(null);
+
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      finish(null);
+    });
+
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    textarea.focus();
+  });
+}
+ async function loadGeneralPlayerNotice() {
   const notice = document.getElementById('generalPlayerNotice');
   if (!notice) return;
 
@@ -457,7 +494,8 @@ async function loadReservations() {
   const pin = prompt('Enter Admin PIN:');
   if (!pin) return;
 
-  const message = prompt('Enter general notification for players:');
+ const message = await openGeneralNoticeEditor();
+  
   if (message === null) return;
 
   const { data, error } = await db.rpc('set_general_player_notice', {
