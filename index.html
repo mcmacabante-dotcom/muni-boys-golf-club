@@ -408,16 +408,56 @@ async function loadReservations() {
     return;
   }
 
-  reservations.forEach((r, index) => {
+  const foursomeByName = new Map();
+let foursomeLookupOK = false;
+
+try {
+  const { data: groups, error: groupError } = await db
+    .from('foursomes')
+    .select('id, group_number')
+    .eq('game_id', selectedGameId);
+
+  if (groupError) throw groupError;
+
+  if (groups && groups.length) {
+    const { data: assignments, error: assignmentError } = await db
+      .from('foursome_players')
+      .select('foursome_id, member_id')
+      .in('foursome_id', groups.map(f => f.id));
+
+    if (assignmentError) throw assignmentError;
+
+    const { data: memberRows, error: memberError } = await db
+      .from('members')
+      .select('id, name');
+
+    if (memberError) throw memberError;
+
+    (assignments || []).forEach(p => {
+      const member = memberRows.find(m => m.id === p.member_id);
+      const group = groups.find(f => f.id === p.foursome_id);
+
+      if (member && group) {
+        foursomeByName.set(member.name, group.group_number);
+      }
+    });
+  }
+
+  foursomeLookupOK = true;
+} catch (err) {
+  console.warn('Foursome lookup failed:', err);
+}
+ reservations.forEach((r, index) => {
     const row = document.createElement('div');
     row.className = 'player';
     row.style.display = 'block';
 
-    row.innerHTML =
-      `<span>${index + 1}. ${r.player_name}${r.ride_option ? ' — ' + r.ride_option : ''}</span>` +
-      `<span><button onclick="editReservation(${r.signup_id}, '${r.ride_option || ''}', '${(r.notes || '').replace(/'/g, "\\'")}')">Edit</button> ` +
-      `<button onclick="cancelReservation(${r.signup_id})">Cancel</button></span>`;
-
+  row.innerHTML =
+  `<span>${index + 1}. ${r.player_name}` +
+  `${foursomeLookupOK ? ' — ' + (foursomeByName.has(r.player_name) ? 'F' + foursomeByName.get(r.player_name) : 'Unassigned') : ''}` +
+  `${r.ride_option ? ' — ' + r.ride_option : ''}</span>` +
+  `<span><button onclick="editReservation(${r.signup_id}, '${r.ride_option || ''}', '${(r.notes || '').replace(/'/g, "\\'")}')">Edit</button>` +
+  `<button onclick="cancelReservation(${r.signup_id})">Cancel</button></span>`;
     if (r.notes) {
       row.insertAdjacentHTML(
         'beforeend',
