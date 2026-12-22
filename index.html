@@ -454,8 +454,7 @@ try {
 
   row.innerHTML =
   `<span>${index + 1}. ${r.player_name}` +
-  `${foursomeLookupOK ? ' — ' + (foursomeByName.has(r.player_name) ? 'F' + foursomeByName.get(r.player_name) : 'Unassigned') : ''}` +
-  `${r.ride_option ? ' — ' + r.ride_option : ''}</span>` +
+  `${foursomeLookupOK ? ' — ' + (foursomeByName.has(r.player_name) ? '<a href="#" style="color:#176b35;font-weight:bold;text-decoration:underline;" onclick="event.preventDefault();openSpecificFoursome(' + foursomeByName.get(r.player_name) + ')">F' + foursomeByName.get(r.player_name) + '</a>' : 'Unassigned') : ''}` +  `${r.ride_option ? ' — ' + r.ride_option : ''}</span>` +
   `<span><button onclick="editReservation(${r.signup_id}, '${r.ride_option || ''}', '${(r.notes || '').replace(/'/g, "\\'")}')">Edit</button>` +
   `<button onclick="cancelReservation(${r.signup_id})">Cancel</button></span>`;
     if (r.notes) {
@@ -980,6 +979,28 @@ window.selectedFoursomeId = foursomeId;
   window.foursomeWasChosen = true;
   document.getElementById("message").innerText = "";
   showPage('reservations', null);
+}
+ async function openSpecificFoursome(groupNumber) {
+  document.getElementById('foursomeGameSelect').value =
+    document.getElementById('gameSelect').value;
+
+  window.foursomeWasChosen = false;
+  showPage('pairings', null);
+
+  await loadFoursomes();
+  loadFoursomeChoices();
+
+  const boxes = document.querySelectorAll('.foursome');
+
+  for (const box of boxes) {
+    const heading = box.querySelector('strong');
+
+    if (heading && heading.textContent.trim() ===
+        'Foursome ' + groupNumber) {
+      box.scrollIntoView({behavior: 'smooth', block: 'center'});
+      break;
+    }
+  }
 }
  function openFoursomeChooser() {
 document.getElementById('foursomeGameSelect').value = document.getElementById('gameSelect').value;
